@@ -4,7 +4,7 @@ kind: ConfigMap
 metadata:
   name: backend-config
 data:
-  MODEL_MODE: "fake"            # "real" calls OpenRouter; needs the Secret llm-api-key
+  MODEL_MODE: "real"            # "real" calls OpenRouter; needs the Secret llm-api-key
   MODEL_NAME: "openrouter/free"
 ---
 apiVersion: apps/v1
