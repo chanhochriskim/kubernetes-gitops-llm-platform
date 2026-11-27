@@ -52,11 +52,12 @@ Platform, SRE, DevOps and backend roles use the same few ideas: declarative conf
 - [x] Rolling update, a deliberately broken update, and rollback
 - [x] ConfigMaps and Secrets
 - [x] PostgreSQL as a StatefulSet with a persistent volume
-- [x] FastAPI backend with a chat endpoint (fake model mode; real model call is a later swap)
+- [x] FastAPI backend with a chat endpoint (fake mode for testing; real mode calls OpenRouter)
 - [x] Frontend: a static page served by nginx that proxies `/api/` to the backend (Next.js can replace it later)
 - [x] Ingress-NGINX (v1.15.1, vendored with a kustomize patch) routing `app.local` to the frontend
 - [x] HTTPS with cert-manager (self-signed CA; tested with curl, browser step skipped)
-- [ ] Not done: a liveness-failure test, wiring the backend to Postgres, a real model call
+- [x] Real model calls through OpenRouter free models, with the key in a Secret, timeouts and error handling
+- [ ] Not done: a liveness-failure test, wiring the backend to Postgres
 
 **Phase 2: GitOps** (in progress)
 - [x] Argo CD v3.6.1 installed (dex and notifications scaled to 0 to save memory)
