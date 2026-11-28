@@ -57,7 +57,8 @@ Platform, SRE, DevOps and backend roles use the same few ideas: declarative conf
 - [x] Ingress-NGINX (v1.15.1, vendored with a kustomize patch) routing `app.local` to the frontend
 - [x] HTTPS with cert-manager (self-signed CA; tested with curl, browser step skipped)
 - [x] Real model calls through OpenRouter free models, with the key in a Secret, timeouts and error handling
-- [ ] Not done: a liveness-failure test, wiring the backend to Postgres
+- [x] Liveness failures reproduced under load with a slow stub model: a blocking `/health` caused restarts and refused requests; making it async removed both (0 of 1,520 failed)
+- [ ] Not done: wiring the backend to Postgres
 
 **Phase 2: GitOps** (in progress)
 - [x] Argo CD v3.6.1 installed (dex and notifications scaled to 0 to save memory)
@@ -89,6 +90,7 @@ Platform, SRE, DevOps and backend roles use the same few ideas: declarative conf
 - Deleting a pod owned by a Deployment is repaired within about a second. A bare pod is not.
 - A readiness failure removes a pod from the Service without restarting it.
 - An update to a nonexistent image stalls, while the old pods keep serving traffic.
+- When every worker thread waits on a slow model, a blocking health check fails and Kubernetes restarts healthy pods. CPU-based autoscaling does not see the queue.
 - A Secret is only base64-encoded. Env vars from a ConfigMap do not change in a running pod, but mounted files do.
 - Database rows survive deleting the Postgres pod, because the data is on a volume.
 
