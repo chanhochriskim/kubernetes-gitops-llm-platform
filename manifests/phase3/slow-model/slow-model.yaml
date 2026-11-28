@@ -1,0 +1,107 @@
+# Experiment (applied by hand, not managed by Argo CD): how does the backend behave when the
+# model is slow? A stub "model" waits 5 seconds, then replies. A separate copy of the backend
+# calls it, so no real API quota is used and the real key is never involved.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: stub-model
+data:
+  stub.py: |
+    import json, time
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class Server(ThreadingHTTPServer):
+        request_queue_size = 512      # default is 5, which would distort the test
+
+    class Stub(BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            time.sleep(5)
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(json.dumps({"model": "stub/slow", "choices": [{"message": {"content": "ok"}}]}).encode())
+
+    Server(("0.0.0.0", 9000), Stub).serve_forever()
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: stub-model
+  labels: {app: stub-model}
+spec:
+  containers:
+    - name: stub
+      image: chat-backend:0.3          # reuse the image we already have; it contains Python
+      imagePullPolicy: IfNotPresent
+      command: ["python", "/stub/stub.py"]
+      volumeMounts:
+        - {name: code, mountPath: /stub}
+      readinessProbe:
+        tcpSocket: {port: 9000}
+  volumes:
+    - name: code
+      configMap: {name: stub-model}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: stub-model
+spec:
+  selector: {app: stub-model}
+  ports:
+    - {port: 9000, targetPort: 9000}
+---
+# Same settings and probes as the real backend (deploy/app/backend.yaml), pointed at the stub.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-slow
+spec:
+  selector:
+    matchLabels: {app: backend-slow}
+  template:
+    metadata:
+      labels: {app: backend-slow}
+    spec:
+      containers:
+        - name: api
+          image: chat-backend:0.3
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: MODEL_MODE, value: "real"}
+            - {name: LLM_API_URL, value: "http://stub-model:9000/v1"}
+            - {name: LLM_API_KEY, value: "dummy-not-a-real-key"}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 128Mi}
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-slow
+spec:
+  selector: {app: backend-slow}
+  ports:
+    - {port: 80, targetPort: 8000}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend-slow
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: backend-slow}
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 50}
