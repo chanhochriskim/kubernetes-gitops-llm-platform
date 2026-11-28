@@ -66,7 +66,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: chat-backend:0.3
+          image: chat-backend:0.4
           imagePullPolicy: IfNotPresent
           env:
             - {name: MODEL_MODE, value: "real"}

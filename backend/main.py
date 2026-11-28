@@ -100,13 +100,14 @@ def generate_reply(question: str) -> tuple[str, str]:
 
 
 @app.get("/health")
-def health():
-    # Used by the Kubernetes readiness probe.
+async def health():
+    # Used by the Kubernetes probes. Async on purpose: it runs on the event loop, so it still
+    # answers when every worker thread is busy waiting on a slow model call.
     return {"status": "ok"}
 
 
 @app.get("/metrics")
-def metrics():
+async def metrics():
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
