@@ -59,3 +59,6 @@ Each case was run once, so treat the numbers as examples.
 - A health check must not depend on the thing that gets busy.
 - A liveness probe that is too eager can turn overload into an outage.
 - CPU is the wrong autoscaling signal for work that mostly waits.
+
+## Shipped
+The fix was then applied to the real backend through Git (`deploy/app/backend.yaml`, image `chat-backend:0.4`), and the mode was set back to `fake` so that a rebuild works without an API key. Switching to a real model is a one-line change to `MODEL_MODE`, after creating the Secret again.

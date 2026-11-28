@@ -4,7 +4,7 @@ kind: ConfigMap
 metadata:
   name: backend-config
 data:
-  MODEL_MODE: "real"            # "real" calls OpenRouter; needs the Secret llm-api-key
+  MODEL_MODE: "fake"            # "real" calls OpenRouter; needs the Secret llm-api-key
   MODEL_NAME: "openrouter/free"
 ---
 apiVersion: apps/v1
@@ -28,7 +28,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: chat-backend:0.3
+          image: chat-backend:0.4
           imagePullPolicy: IfNotPresent   # use the image already on the node; never try a registry
           ports:
             - containerPort: 8000
