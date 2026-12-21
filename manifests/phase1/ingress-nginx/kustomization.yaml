@@ -13,3 +13,11 @@ patches:
       - op: add
         path: /spec/template/spec/nodeSelector/ingress-ready
         value: "true"
+  # The two admission Jobs upstream have ttlSecondsAfterFinished: 0, so Kubernetes deletes them the moment
+  # they finish. Argo CD then sees "in Git but missing" and recreates them forever (OutOfSync loop).
+  # Removing the TTL keeps the finished Jobs around, so Git and the cluster agree.
+  - target:
+      kind: Job
+    patch: |-
+      - op: remove
+        path: /spec/ttlSecondsAfterFinished
