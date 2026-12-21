@@ -51,7 +51,7 @@ spec:
                   optional: true          # fake mode runs without this Secret
           resources:
             requests:
-              cpu: 50m
+              cpu: 100m              # measured ~130m per pod under /chat load; the HPA % is usage / this value
               memory: 64Mi
             limits:
               cpu: 250m
