@@ -1,0 +1,26 @@
+# Argo CD Application for "monitoring". Wave 2 (last): Grafana needs the Secret grafana-admin, which is created by hand and never in Git, so this Application may stay "Progressing" until that Secret exists.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/chanhochriskim/kubernetes-gitops-llm-platform.git
+    targetRevision: main
+    path: manifests/phase4/monitoring
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff: {duration: 15s, factor: 2, maxDuration: 3m}
+    syncOptions:
+      - ServerSideApply=true

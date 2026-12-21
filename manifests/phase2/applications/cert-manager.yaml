@@ -1,0 +1,26 @@
+# Argo CD Application for the platform piece "cert-manager". Sync wave 0: lower waves are created and healthy first.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/chanhochriskim/kubernetes-gitops-llm-platform.git
+    targetRevision: main
+    path: manifests/phase1/cert-manager
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff: {duration: 15s, factor: 2, maxDuration: 3m}
+    syncOptions:
+      - ServerSideApply=true
