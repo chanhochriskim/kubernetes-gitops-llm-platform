@@ -48,6 +48,14 @@ data:
       name: Prometheus
       type: prometheus
       url: http://prometheus-server
+  dashboardproviders.yaml: |
+    apiVersion: 1
+    providers:
+    - disableDeletion: false
+      name: default
+      options:
+        path: /var/lib/grafana/dashboards/default
+      type: file
 
 ---
 # Source: grafana/templates/clusterrole.yaml
@@ -169,7 +177,7 @@ spec:
         app.kubernetes.io/instance: grafana
         app.kubernetes.io/version: "12.3.1"
       annotations:
-        checksum/config: eac8cea9b6ad58fff5f148deb23fd1fc53588f7b453521b89c6a9266321e48be
+        checksum/config: b090c331c748d876dfe53b1840deccf6f024b086cef6ea01121e4b46c2451aa8
         checksum/sc-dashboard-provider-config: e70bf6a851099d385178a76de9757bb0bef8299da6d8443602590e44f05fdf24
         kubectl.kubernetes.io/default-container: grafana
     spec:
@@ -203,9 +211,14 @@ spec:
               mountPath: "/var/lib/grafana"
             - name: search
               mountPath: "/var/lib/grafana-search"
+            - name: dashboards-default
+              mountPath: "/var/lib/grafana/dashboards/default"
             - name: config
               mountPath: "/etc/grafana/provisioning/datasources/datasources.yaml"
               subPath: "datasources.yaml"
+            - name: config
+              mountPath: "/etc/grafana/provisioning/dashboards/dashboardproviders.yaml"
+              subPath: "dashboardproviders.yaml"
           ports:
             - name: grafana
               containerPort: 3000
@@ -271,6 +284,9 @@ spec:
         - name: config
           configMap:
             name: grafana
+        - name: dashboards-default
+          configMap:
+            name: backend-dashboard
         - name: storage
           emptyDir: {}
         - name: search

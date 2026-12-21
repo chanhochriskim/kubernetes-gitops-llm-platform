@@ -20,3 +20,15 @@ datasources:
 resources:
   requests: {cpu: 50m, memory: 128Mi}
   limits: {cpu: 300m, memory: 256Mi}
+# Dashboards as code: the JSON lives in dashboards/ and kustomize turns it into the ConfigMap named below.
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: default
+        type: file
+        disableDeletion: false
+        options:
+          path: /var/lib/grafana/dashboards/default
+dashboardsConfigMaps:
+  default: backend-dashboard

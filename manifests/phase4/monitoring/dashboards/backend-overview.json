@@ -1,0 +1,102 @@
+{
+  "uid": "backend-overview",
+  "title": "Backend overview",
+  "tags": ["k8s-os", "backend"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Memory vs limit (per pod)",
+      "description": "Working set is what the OOM killer looks at. When the line touches the limit, the container is killed (exit 137) and restarts.",
+      "datasource": "Prometheus",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "bytes", "min": 0 }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "usage {{pod}}",
+          "expr": "container_memory_working_set_bytes{namespace=\"default\",pod=~\"backend.*\",container=\"api\"}"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "limit {{pod}}",
+          "expr": "container_spec_memory_limit_bytes{namespace=\"default\",pod=~\"backend.*\",container=\"api\"}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "CPU throttling (periods per second)",
+      "description": "The kernel checks the CPU limit every 100 ms. About 10 per second means the container is throttled in every window.",
+      "datasource": "Prometheus",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "ops", "min": 0, "max": 10 }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{pod}}",
+          "expr": "rate(container_cpu_cfs_throttled_periods_total{namespace=\"default\",pod=~\"backend.*\",container=\"api\"}[2m])"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Container restarts (running total)",
+      "description": "This counter only goes up. A step up means a container restarted at that moment.",
+      "datasource": "Prometheus",
+      "gridPos": { "x": 0, "y": 8, "w": 8, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0 }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{pod}}",
+          "expr": "kube_pod_container_status_restarts_total{namespace=\"default\",pod=~\"backend.*\"}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Error rate, % of real requests (excludes /health)",
+      "description": "5xx responses divided by all responses, with /health left out. The probes call /health constantly and always succeed, which would hide real errors.",
+      "datasource": "Prometheus",
+      "gridPos": { "x": 8, "y": 8, "w": 8, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "5xx %",
+          "expr": "100 * sum(rate(http_requests_total{pod=~\"backend.*\",status=~\"5..\",path!=\"/health\"}[2m])) / sum(rate(http_requests_total{pod=~\"backend.*\",path!=\"/health\"}[2m]))"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Latency (excludes /health)",
+      "description": "Median and 95th percentile of request time, estimated from histogram buckets.",
+      "datasource": "Prometheus",
+      "gridPos": { "x": 16, "y": 8, "w": 8, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "s", "min": 0 }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "p50",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket{pod=~\"backend.*\",path!=\"/health\"}[2m])))"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "p95",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{pod=~\"backend.*\",path!=\"/health\"}[2m])))"
+        }
+      ]
+    }
+  ]
+}
