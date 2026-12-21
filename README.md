@@ -81,7 +81,7 @@ Platform, SRE, DevOps and backend roles use the same few ideas: declarative conf
 - [x] Backend instrumented with `prometheus-client`: requests by status code and latency, scraped from `/metrics`; measured a 17.9% error rate on a mixed test (5 of 28 requests)
 - [x] Dashboard as code: one JSON file in Git becomes a Grafana dashboard (memory against the limit, CPU throttling, restarts, error rate without `/health`, latency); a pod filter box lets it show any pod
 - [x] Tested the panels by causing each problem: the error rate was 1.3% with `/health` included and 20% without it (5 of 25 requests); a CPU hog read 9.99 throttled periods per second; a slow memory leak was killed 4 times while the graph never showed it above about 27.5 MiB (the limit is 64), so the restart counter is the reliable signal
-- [ ] Use the numbers to tune the requests and limits
+- [x] Tuned from measured load: backend CPU request 50m to 100m (about 130m used per pod under `/chat` load; the autoscaler percentage is usage divided by the request). One short run in fake mode, and the pod count did not change because the load generator is a closed loop, so a fixed-rate comparison is not done
 
 ## Things I have verified by running them
 
