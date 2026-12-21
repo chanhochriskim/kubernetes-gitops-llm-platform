@@ -21,3 +21,14 @@ patches:
     patch: |-
       - op: remove
         path: /spec/ttlSecondsAfterFinished
+  # Upstream makes this Service a LoadBalancer, which waits for a cloud to hand out an external IP.
+  # Kind has no cloud, so the IP stays <pending> and Argo CD reports the app as Progressing forever.
+  # Traffic reaches the controller through hostPort 80/443 on the node, not through this Service,
+  # so NodePort (what the upstream Kind manifest uses) is correct here.
+  - target:
+      kind: Service
+      name: ingress-nginx-controller
+    patch: |-
+      - op: replace
+        path: /spec/type
+        value: NodePort
