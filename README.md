@@ -65,7 +65,7 @@ Platform, SRE, DevOps and backend roles use the same few ideas: declarative conf
 - [x] An Application watching `deploy/app` on `main`; the app deployed with no `kubectl apply`
 - [x] Drift tested: with self-heal off Argo CD only reports it; with self-heal on it reverts a manual scale in about 2 seconds and recreates a deleted Service in about 6 seconds
 - [x] Changed the app by committing to Git (frontend replicas 2 to 3); Argo CD deployed it about 80 seconds after the push (Git is polled)
-- [ ] Bring ingress and cert-manager under Argo CD
+- [x] Everything under Argo CD with an app-of-apps pattern: one root Application creates Applications for cert-manager, ingress-nginx, metrics-server, the certificates, the app and monitoring. Rebuilt from a deleted cluster with only the bootstrap steps; all 7 Applications reached Healthy, HTTPS and a chat request worked through the ingress. Found and fixed two upstream traps on Kind (admission Jobs with a zero TTL, and a LoadBalancer Service that never gets an IP)
 
 **Phase 3: Resources and scaling** (in progress)
 - [x] Memory limit exceeded: OOMKilled, exit code 137, kernel counters read from `memory.events`
@@ -98,7 +98,8 @@ Platform, SRE, DevOps and backend roles use the same few ideas: declarative conf
 ## Layout
 
 - `cluster/`: Kind cluster config
-- `manifests/`: Kubernetes manifests, grouped by phase
+- `manifests/`: Kubernetes manifests, grouped by phase (also holds the Argo CD Applications in `manifests/phase2/applications/`)
+- `deploy/`: what Argo CD deploys from Git: `deploy/app/` (backend, frontend, ingress, autoscaler) and `deploy/platform/tls/` (issuers and certificates)
 - `blog/`: plain-language notes for each step, read in order (start with `blog/README.md`)
 - `docs/`: more technical notes on setup and cluster internals
 
@@ -109,8 +110,21 @@ Requirements: macOS or Linux, Colima (or another Docker runtime), `kind`, `kubec
 ```
 colima start --cpu 4 --memory 5 --disk 30
 kind create cluster --config cluster/kind-config.yaml
-kubectl apply -f manifests/phase1/hello-deployment.yaml
+
+# build the two images and load them into the cluster (they are not on a registry)
+docker build -t chat-backend:0.4 backend/
+docker build -t web-frontend:0.1 frontend/
+kind load docker-image chat-backend:0.4 web-frontend:0.1 --name k8s-os
+
+# install Argo CD, create the one Secret that is not in Git, then apply the root Application
+kubectl apply --server-side -k manifests/phase2/argocd
+kubectl create namespace monitoring
+kubectl create secret generic grafana-admin -n monitoring \
+  --from-literal=admin-user=admin --from-literal=admin-password='<pick a throwaway>'
+kubectl apply -f manifests/phase2/root-app.yaml
 ```
+
+Argo CD then installs everything else from Git: cert-manager, ingress-nginx, metrics-server, the certificates, the app and the monitoring stack. Wait for Argo CD's pods to be ready before the last command. (The first Phase 0 and 1 steps used `manifests/phase0/` and `manifests/phase1/` by hand.)
 
 Secrets are never committed. Manifests that need one say so in a comment, and the Secret is created from the command line.
 

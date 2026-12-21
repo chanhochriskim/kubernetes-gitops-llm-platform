@@ -27,5 +27,6 @@ Plain-language notes on what was built and learned in each session. Read them in
 23. [A slow model and a cascading failure](23-slow-model-cascading-failure.md): how a health check turned "busy" into "down"
 24. [A dashboard as code, and what it can miss](24-dashboard-as-code.md): five panels from Git, and why a 30-second scrape misses a fast spike
 25. [Tuning requests and limits from real numbers](25-tuning-requests-from-real-numbers.md): peak vs average, what a request really controls, and a wrong prediction
+26. [The whole platform from Git (app of apps)](26-app-of-apps-rebuild-from-git.md): one root Application rebuilds everything, and three traps on the way
 
 These are written for a beginner. The more technical notes are in `../docs/`.
