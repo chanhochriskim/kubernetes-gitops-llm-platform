@@ -25,5 +25,6 @@ Plain-language notes on what was built and learned in each session. Read them in
 21. [Phase 4: Prometheus, Grafana and app metrics](21-phase-4-prometheus-grafana-and-app-metrics.md): numbers over time, and why the kernel cannot see HTTP errors
 22. [Calling a real model with OpenRouter](22-real-model-calls-with-openrouter.md): the key in a Secret, the restart lesson, and a wrong answer
 23. [A slow model and a cascading failure](23-slow-model-cascading-failure.md): how a health check turned "busy" into "down"
+24. [A dashboard as code, and what it can miss](24-dashboard-as-code.md): five panels from Git, and why a 30-second scrape misses a fast spike
 
 These are written for a beginner. The more technical notes are in `../docs/`.

@@ -79,7 +79,8 @@ Platform, SRE, DevOps and backend roles use the same few ideas: declarative conf
 - [x] Minimal Prometheus, kube-state-metrics and Grafana, rendered from Helm charts into `manifests/phase4/monitoring/`
 - [x] Read CPU throttling and memory from Prometheus (cAdvisor); a throttled CPU hog sits at 10 throttled periods per second
 - [x] Backend instrumented with `prometheus-client`: requests by status code and latency, scraped from `/metrics`; measured a 17.9% error rate on a mixed test (5 of 28 requests)
-- [ ] Dashboards as code (CPU throttling, memory against the limit, restarts, error rate)
+- [x] Dashboard as code: one JSON file in Git becomes a Grafana dashboard (memory against the limit, CPU throttling, restarts, error rate without `/health`, latency); a pod filter box lets it show any pod
+- [x] Tested the panels by causing each problem: the error rate was 1.3% with `/health` included and 20% without it (5 of 25 requests); a CPU hog read 9.99 throttled periods per second; a slow memory leak was killed 4 times while the graph never showed it above about 27.5 MiB (the limit is 64), so the restart counter is the reliable signal
 - [ ] Use the numbers to tune the requests and limits
 
 ## Things I have verified by running them
